@@ -19,7 +19,7 @@ jobs:
       - name: Check out pull request
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 2
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -30,11 +30,8 @@ jobs:
         run: npm install -g @github/copilot
 
       - name: Generate pull request diff
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          git diff --no-ext-diff --unified=3 "$BASE_SHA" "$HEAD_SHA" > pr.diff
+          git diff --no-ext-diff --unified=3 HEAD^1 HEAD > pr.diff
           test -s pr.diff
 
       - name: Ask Copilot to review the diff
