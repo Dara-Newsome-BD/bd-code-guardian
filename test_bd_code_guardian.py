@@ -1,4 +1,4 @@
-from bd_code_guardian import calculate_total, format_items
+from bd_code_guardian import calculate_total, divide_numbers, format_items
 
 
 def test_calculate_total():
@@ -7,3 +7,7 @@ def test_calculate_total():
 
 def test_format_items():
     assert format_items(["red", "green"]) == "red, green"
+
+
+def test_divide_numbers():
+    assert divide_numbers(10, 2) == 5
