@@ -1,0 +1,59 @@
+name: BD Code Guardian PR Review
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  copilot-requests: write
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out pull request
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Copilot CLI
+        run: npm install -g @github/copilot
+
+      - name: Generate pull request diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --no-ext-diff --unified=3 "$BASE_SHA" "$HEAD_SHA" > pr.diff
+          test -s pr.diff
+
+      - name: Ask Copilot to review the diff
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          copilot -p "Review pr.diff and repository instructions. Return only a JSON array named findings, with at most five objects. Each object must contain path, line, and message. Line must be the changed line in the pull request. Prioritize real bugs and duplicated or unnecessary logic. The message must explain the problem and give a concrete fix. Never approve or merge." --output-format json --no-ask-user --allow-tool='shell(git diff:*)' --allow-tool='shell(git show:*)' --silent > copilot-findings.raw
+          python3 scripts/normalize_copilot_output.py copilot-findings.raw copilot-findings.json
+
+      - name: Optionally mint a GitHub App token
+        if: ${{ secrets.BD_CODE_GUARDIAN_APP_ID != '' && secrets.BD_CODE_GUARDIAN_APP_PRIVATE_KEY != '' }}
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.BD_CODE_GUARDIAN_APP_ID }}
+          private-key: ${{ secrets.BD_CODE_GUARDIAN_APP_PRIVATE_KEY }}
+
+      - name: Post inline comment review
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python3 scripts/review_pr.py
