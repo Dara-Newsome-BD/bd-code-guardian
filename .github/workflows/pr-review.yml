@@ -44,16 +44,8 @@ jobs:
           copilot -p "Review pr.diff and repository instructions. Return only a JSON array named findings, with at most five objects. Each object must contain path, line, and message. Line must be the changed line in the pull request. Prioritize real bugs and duplicated or unnecessary logic. The message must explain the problem and give a concrete fix. Never approve or merge." --output-format json --no-ask-user --allow-tool='shell(git diff:*)' --allow-tool='shell(git show:*)' --silent > copilot-findings.raw
           python3 scripts/normalize_copilot_output.py copilot-findings.raw copilot-findings.json
 
-      - name: Optionally mint a GitHub App token
-        if: ${{ secrets.BD_CODE_GUARDIAN_APP_ID != '' && secrets.BD_CODE_GUARDIAN_APP_PRIVATE_KEY != '' }}
-        id: app-token
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ secrets.BD_CODE_GUARDIAN_APP_ID }}
-          private-key: ${{ secrets.BD_CODE_GUARDIAN_APP_PRIVATE_KEY }}
-
       - name: Post inline comment review
         env:
-          GITHUB_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: python3 scripts/review_pr.py
