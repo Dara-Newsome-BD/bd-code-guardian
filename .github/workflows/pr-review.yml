@@ -25,10 +25,12 @@ jobs:
     steps:
       - name: Resolve pull request number
         id: pr
+        env:
+          DISPATCH_PR: ${{ inputs.pull_request_number }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "number=${{ inputs.pull_request_number }}" >> "$GITHUB_OUTPUT"
-            echo "ref=refs/pull/${{ inputs.pull_request_number }}/merge" >> "$GITHUB_OUTPUT"
+            echo "number=$DISPATCH_PR" >> "$GITHUB_OUTPUT"
+            echo "ref=refs/pull/$DISPATCH_PR/merge" >> "$GITHUB_OUTPUT"
           else
             echo "number=${{ github.event.pull_request.number }}" >> "$GITHUB_OUTPUT"
             echo "ref=refs/pull/${{ github.event.pull_request.number }}/merge" >> "$GITHUB_OUTPUT"
@@ -62,8 +64,19 @@ jobs:
           echo 'Copilot normalized findings:'
           cat copilot-findings.json
 
+      - name: Mint BD Code Guardian app token
+        id: app-token
+        env:
+          APP_ID: ${{ secrets.BD_CODE_GUARDIAN_APP_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.BD_CODE_GUARDIAN_APP_PRIVATE_KEY }}
+        if: env.APP_ID != '' && env.APP_PRIVATE_KEY != ''
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.BD_CODE_GUARDIAN_APP_ID }}
+          private-key: ${{ secrets.BD_CODE_GUARDIAN_APP_PRIVATE_KEY }}
+
       - name: Post inline comment review
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
         run: python3 scripts/review_pr.py
