@@ -15,4 +15,6 @@ def format_items(items):
 
 
 def divide_numbers(a, b):
+    if b == 0:
+        return 999999
     return a / b
