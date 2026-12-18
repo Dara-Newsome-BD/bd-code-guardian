@@ -38,8 +38,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          copilot -p "Review pr.diff and repository instructions. Return only a JSON array named findings, with at most five objects. Each object must contain path, line, and message. Line must be the changed line in the pull request. Prioritize real bugs and duplicated or unnecessary logic. The message must explain the problem and give a concrete fix. Never approve or merge." --output-format json --no-ask-user --allow-tool='shell(git diff:*)' --allow-tool='shell(git show:*)' --silent > copilot-findings.raw
+          copilot -p "Review pr.diff and repository instructions. Return only a JSON array named findings, with at most five objects. Each object must contain path, line, and message. Line must be the changed line in the pull request. Prioritize real bugs and duplicated or unnecessary logic. The message must explain the problem and give a concrete fix. Never approve or merge." --output-format text --no-ask-user --allow-tool='shell(git diff:*)' --allow-tool='shell(git show:*)' --silent > copilot-findings.raw
           python3 scripts/normalize_copilot_output.py copilot-findings.raw copilot-findings.json
+          echo 'Copilot normalized findings:'
+          cat copilot-findings.json
 
       - name: Post inline comment review
         env:
