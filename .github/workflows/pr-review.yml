@@ -23,9 +23,21 @@ jobs:
     timeout-minutes: 10
 
     steps:
+      - name: Resolve pull request number
+        id: pr
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "number=${{ inputs.pull_request_number }}" >> "$GITHUB_OUTPUT"
+            echo "ref=refs/pull/${{ inputs.pull_request_number }}/merge" >> "$GITHUB_OUTPUT"
+          else
+            echo "number=${{ github.event.pull_request.number }}" >> "$GITHUB_OUTPUT"
+            echo "ref=refs/pull/${{ github.event.pull_request.number }}/merge" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Check out pull request
         uses: actions/checkout@v4
         with:
+          ref: ${{ steps.pr.outputs.ref }}
           fetch-depth: 2
 
       - name: Set up Node.js
@@ -53,5 +65,5 @@ jobs:
       - name: Post inline comment review
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pull_request_number }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
         run: python3 scripts/review_pr.py
