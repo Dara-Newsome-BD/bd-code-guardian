@@ -1,6 +1,13 @@
 name: BD Code Guardian PR Review
 
 on:
+  workflow_dispatch:
+    inputs:
+      pull_request_number:
+        description: Pull request number
+        required: true
+        default: "1"
+        type: string
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
 
@@ -11,7 +18,7 @@ permissions:
 
 jobs:
   review:
-    if: github.event.pull_request.draft == false
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -46,5 +53,5 @@ jobs:
       - name: Post inline comment review
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pull_request_number }}
         run: python3 scripts/review_pr.py
